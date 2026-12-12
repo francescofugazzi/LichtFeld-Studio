@@ -785,6 +785,36 @@ TEST_F(PanelLayoutRenderDemandTest, BottomDockCornersShareTheSameBoundaryAsTheSi
     EXPECT_FLOAT_EQ(bottom->last_draw_x + bottom->last_draw_width, s.work_pos.x + s.work_size.x);
 }
 
+TEST_F(PanelLayoutRenderDemandTest, BottomDockResizeBandPreservesDragsAndReleasesFromElsewhere) {
+    using namespace lfs::vis::gui;
+    registerPanel("test.bottom.drag", PanelSpace::BottomDock, 20.0f);
+    PanelLayoutManager layout;
+    UIContext ui;
+    PanelDrawContext ctx{.ui = &ui};
+    const auto s = screen();
+    PanelInputState input;
+    layout.renderBottomDock(ctx, true, false, input, s);
+    const auto dock = layout.computeBottomDockHorizontalLayout(true, false, s);
+    input.mouse_x = dock.x + dock.width / 2.0f;
+    input.mouse_y = layout.bottomDockTopY();
+    for (int button = 0; button < 3; ++button) {
+        input.mouse_down[button] = true;
+        layout.renderBottomDock(ctx, true, false, input, s);
+        EXPECT_FALSE(layout.isBottomDockHoveringEdge());
+        EXPECT_FALSE(layout.isBottomDockResizing());
+        layout.renderBottomDockCached(ctx, true, false, input, s);
+        EXPECT_FALSE(layout.isBottomDockHoveringEdge());
+
+        input.mouse_down[button] = false;
+        input.mouse_released[button] = true;
+        layout.renderBottomDock(ctx, true, false, input, s);
+        EXPECT_FALSE(layout.isBottomDockHoveringEdge());
+        input.mouse_released[button] = false;
+    }
+    layout.renderBottomDockCached(ctx, true, false, input, s);
+    EXPECT_TRUE(layout.isBottomDockHoveringEdge());
+}
+
 TEST_F(PanelLayoutRenderDemandTest, BottomDockOwnsResizeAtExtendedLeftCorner) {
     using namespace lfs::vis::gui;
     registerPanel("test.bottom.corner_resize", PanelSpace::BottomDock, 20.0f);

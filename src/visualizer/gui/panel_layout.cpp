@@ -16,6 +16,17 @@
 #include <nlohmann/json.hpp>
 
 namespace lfs::vis::gui {
+    namespace {
+        // A drag started elsewhere must keep its pointer through the release frame.
+        bool bottomDockResizeHovered(const DockHorizontalLayout& layout, const PanelInputState& input,
+                                     const float edge, const float dpi) {
+            return layout.containsResizePointer(input.mouse_x, input.mouse_y, edge, dpi) &&
+                   (input.mouse_clicked[0] ||
+                    (!std::ranges::any_of(input.mouse_down, std::identity{}) &&
+                     !std::ranges::any_of(input.mouse_released, std::identity{})));
+        }
+    } // namespace
+
     PanelLayoutManager::PanelLayoutManager() = default;
 
     void PanelLayoutManager::setBottomDockActiveTab(const std::string& id) {
@@ -734,7 +745,7 @@ namespace lfs::vis::gui {
 
         bottom_dock_hovering_edge_ =
             !float_blocks_bottom_dock && !left_dock_resizing_ &&
-            horizontal_layout.containsResizePointer(dock_input.mouse_x, dock_input.mouse_y, panel_y, dpi);
+            bottomDockResizeHovered(horizontal_layout, dock_input, panel_y, dpi);
 
         if (bottom_dock_resizing_) {
             const float bottom_y = screen.work_pos.y + screen.work_size.y;
@@ -847,7 +858,7 @@ namespace lfs::vis::gui {
         const bool float_blocks_bottom_dock = reg.isPositionOverFloatingPanel(input.mouse_x, input.mouse_y);
         bottom_dock_hovering_edge_ =
             !float_blocks_bottom_dock && !left_dock_resizing_ &&
-            horizontal_layout.containsResizePointer(input.mouse_x, input.mouse_y, panel_y, dpi);
+            bottomDockResizeHovered(horizontal_layout, input, panel_y, dpi);
         if (bottom_dock_hovering_edge_ || bottom_dock_resizing_)
             cursor_request_ = CursorRequest::ResizeNS;
         const float tab_bar_h = TAB_BAR_H * dpi;

@@ -7633,13 +7633,14 @@ namespace lfs::vis::gui {
             shell_regions.screen = {0.0f, 0.0f, screen_w, screen_h};
             shell_regions.menu = {0.0f, 0.0f, screen_w, menu_h};
 
-            if (show_main_panel_) {
+            const ScreenState shell_screen{.work_pos = {0.0f, panel_y}, .work_size = {screen_w, panel_h}};
+            if (rightDockRendered()) {
                 const float rpw = panel_layout_.getRightPanelWidth();
                 shell_regions.right_panel = {
                     screen_w - rpw,
                     panel_y,
                     rpw,
-                    panel_h,
+                    panel_layout_.computeSideDockHeight(lfs::core::SideDock::Right, show_main_panel_, ui_hidden_, shell_screen),
                 };
             }
 
@@ -7650,7 +7651,6 @@ namespace lfs::vis::gui {
                 status_bar_h,
             };
 
-            const ScreenState shell_screen{.work_pos = {0.0f, panel_y}, .work_size = {screen_w, panel_h}};
             const auto left = panel_layout_.computeLeftDockLayout(show_main_panel_, ui_hidden_, shell_screen);
             const float left_h = panel_layout_.computeSideDockHeight(lfs::core::SideDock::Left, show_main_panel_, ui_hidden_, shell_screen);
             const bool dragging = panel_layout_.isLeftDockResizing() && frame_input.mouse_down[0];
@@ -7968,8 +7968,10 @@ namespace lfs::vis::gui {
         if (!hasMouseButtonDown(sdl_input))
             bottom_dock_pointer_live_capture_ = false;
 
-        const bool bottom_owns_resize = panel_layout_.isBottomDockHoveringEdge() ||
-                                        panel_layout_.isBottomDockResizing();
+        const bool bottom_owns_resize =
+            panel_layout_.isBottomDockResizing() ||
+            (panel_layout_.isBottomDockHoveringEdge() &&
+             !left_dock_pointer_live_capture_ && !right_panel_pointer_live_capture_);
         PanelInputState masked_side_input;
         if (bottom_owns_resize)
             masked_side_input = maskPointerInputForUnderlay(panel_input);
